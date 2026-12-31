@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="BaitCheck: know before you click. An illustrated YouTube feed with one video marked Possible clickbait." width="100%">
+  <img src="docs/images/banner.png" alt="BaitCheck: know before you click. An illustrated YouTube feed with one video marked Likely clickbait." width="100%">
 </p>
 
 <p align="center">
@@ -46,12 +46,12 @@ BaitCheck is not in the Chrome Web Store yet. To try it now, [run it locally](#d
 flowchart LR
     A["Video stays in view<br>on YouTube Home"] --> B["Your browser<br>gets the captions"]
     B --> C["BaitCheck server<br>checks cache and limits"]
-    C --> D["AI model answers<br>10 questions"]
-    D --> E["Answers become<br>one score"]
-    E --> F["50 or higher:<br>Possible clickbait"]
+    C --> D["AI model scores it<br>from 0 to 100"]
+    D --> E["Over 75:<br>Likely clickbait"]
+    D --> F["Over 50, up to 75:<br>Might be clickbait"]
 ```
 
-The [ten questions](rubric.json) cover things like whether the thumbnail shows something that isn't in the video, whether the title makes a false claim, and whether the promised topic is ever delivered. A classifier fitted on human-labeled videos weighs the answers into a score from 0 to 100.
+The model gets the title, thumbnail and captions and answers [one question](server/src/question.json): is this video clickbait? The question defines clickbait as a gap between what is promised and what is delivered, so sensational style alone doesn't count.
 
 Shorts, live streams and videos without captions are not checked. New checks have a daily limit.
 
@@ -59,11 +59,13 @@ Shorts, live streams and videos without captions are not checked. New checks hav
 
 | Bengali benchmark, 5,000 videos | Result |
 |---|---|
-| Accuracy | 78.8% |
-| Macro-F1 | 0.787 |
+| Accuracy at the 50 cutoff | 75.1% |
+| Macro-F1 at the 50 cutoff | 0.746 |
+| **Likely clickbait** labels that people agreed with | 80% |
+| **Might be clickbait** labels that people agreed with | 50% |
 | Labels | Majority vote of 3 people per video |
 
-Results are from 5-fold cross-validation on [BanglaTubeBait](https://huggingface.co/datasets/bruteforcebun/bengali-youtube-clickbait-5k). **Other languages have not been validated.** A warning is an estimate, not a fact check, and a video without a warning may not have been checked.
+Results are from [BanglaTubeBait](https://huggingface.co/datasets/bruteforcebun/bengali-youtube-clickbait-5k), where 53% of videos are clickbait. The model was used as is, without fine-tuning. On a feed with less clickbait, more of the warnings will be wrong. **Other languages have not been validated.** A warning is an estimate, not a fact check, and a video without a warning may not have been checked.
 
 [More about the model and training →](docs/MODEL.md)
 
@@ -113,6 +115,6 @@ The tests make no paid requests.
 
 ## Credits
 
-The scoring weights come from BanglaTubeBait, whose labels and annotations are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
+The clickbait question and accuracy figures come from BanglaTubeBait, whose labels and annotations are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
 BaitCheck is not affiliated with YouTube or Google.

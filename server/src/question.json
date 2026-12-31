@@ -1,0 +1,13 @@
+{
+  "model": "google/gemini-decision-2",
+  "questions": {
+    "clickbait": {
+      "type": "noul",
+      "instructions": "Decide whether this YouTube video is clickbait. A video is clickbait when its title or thumbnail is built to get a click by hiding, exaggerating or misrepresenting what the video contains, so the video does not deliver what the title or thumbnail promises. The test is the gap between promise and delivery: a dramatic title that is accurate is not clickbait. The thumbnail counts on its own: an honest title with a misleading thumbnail is clickbait. Check the THUMBNAIL against the TRANSCRIPT (are the people, objects or events it shows missing from the video or only a minor part of it; does the video fail to deliver the outcome it promises; is the image fake or out of context; does text written on it claim or exaggerate beyond what the video supports) and the TITLE against the TRANSCRIPT (a claim the video contradicts or never supports; the main point held back and then little or nothing delivered; alarm or superlatives the video does not justify; the promised topic only in passing, at the very end, or replaced). Sensational style alone (urgency words, capitals, emoji, arrows, shocked faces, light hype) is not clickbait when the content matches. Clear satire or comedy is not clickbait unless a viewer would take a news-style claim as real. Ask: would a typical viewer who clicked feel fooled? A small doubt is not enough.",
+      "criteria": {
+        "true": "Clickbait: a typical viewer who clicked would feel fooled, because the title or thumbnail misrepresents, exaggerates or hides what the video delivers.",
+        "false": "Not clickbait: the title and thumbnail give a fair idea of what the video contains, even if they are emotional or dramatic."
+      }
+    }
+  }
+}

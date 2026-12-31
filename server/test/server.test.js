@@ -3,14 +3,13 @@ import assert from "node:assert/strict";
 import {test} from "node:test";
 import {build} from "esbuild";
 import {Miniflare, Response, convertV4MiniflareOptions} from "miniflare";
-import SPEC from "../../rubric.json" with {type: "json"};
+import SPEC from "../src/question.json" with {type: "json"};
 
 const {outputFiles} = await build({
   entryPoints: [new URL("../src/index.js", import.meta.url).pathname], bundle: true, write: false, format: "esm",
   external: ["cloudflare:workers"], loader: {".html": "text"},
 });
-const answers = Object.fromEntries(Object.keys(SPEC.questions).map(k => [k, {noul: 0.5}]));
-const expected = 1 / (1 + Math.exp(-(SPEC.intercept + Object.values(SPEC.weights).reduce((a, w) => a + w / 2, 0))));
+const answers = {clickbait: {type: "noul", noul: 0.62}};
 const video = {id: "aaaaaaaaaaa", title: "Title", lang: "en", transcript: "some words"};
 
 async function server(t, bindings = {}, reply = () => Response.json({answers, usage: {cost: 0.001}})) {
@@ -44,11 +43,12 @@ test("scores once, then answers from the cache", async t => {
   for (let i = 0; i < 2; i++) {
     const r = await post();
     assert.equal(r.status, "scored");
-    assert.ok(Math.abs(r.score - expected) < 1e-9);
+    assert.equal(r.score, 0.62);
   }
   assert.equal(calls.length, 1);
   assert.equal(calls[0].key, "Bearer secret");
   assert.equal(calls[0].body.model, SPEC.model);
+  assert.deepEqual(Object.keys(calls[0].body.questions), ["clickbait"]);
   assert.match(calls[0].body.state[2].image_url.url, /^data:image\/jpeg;base64,\/9gB$/);
   await post({transcript: "forged words"});
   assert.equal(calls.length, 2, "a different transcript must not share a result");
@@ -92,11 +92,13 @@ test("unused reservations are returned, unknown costs are not", async t => {
   assert.equal((await broken.post()).status, "budget used up");
 });
 
-test("incomplete answers never become a score", async t => {
-  const {post} = await server(t, {}, () => Response.json({answers: {...answers, title_overhyped: {}}, usage: {cost: 0.001}}));
-  const r = await post();
-  assert.equal(r.code, 502);
-  assert.equal(r.score, undefined);
+test("missing or invalid answers never become a score", async t => {
+  for (const bad of [undefined, {}, {clickbait: {}}, {clickbait: {noul: "0.9"}}, {clickbait: {noul: 1.2}}]) {
+    const {post} = await server(t, {}, () => Response.json({answers: bad, usage: {cost: 0.001}}));
+    const r = await post();
+    assert.equal(r.code, 502);
+    assert.equal(r.score, undefined);
+  }
 });
 
 test("origin lock and pages", async t => {

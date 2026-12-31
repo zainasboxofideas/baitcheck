@@ -17,7 +17,7 @@ const runtime = {
   async sendMessage({id}) {
     checks++;
     if (limited) return {status: "daily limit reached"};
-    return {status: "scored", score: id.startsWith("a") ? .5 : .49};
+    return {status: "scored", score: {a: .76, b: .5, e: .75}[id[0]]};
   }
 };
 vm.runInNewContext(fs.readFileSync("extension/home.js", "utf8"), {
@@ -52,7 +52,7 @@ async function flush() {
   assert.equal(checks, 0, "nothing is sent before the viewer turns it on");
   onStorage({enabled: {newValue: true}});
   await flush();
-  assert.equal(cards[0].anchor.badge.textContent, "Possible clickbait");
+  assert.equal(cards[0].anchor.badge.textContent, "Likely clickbait");
   assert.equal(cards[1].anchor.badge, undefined);
   cards.push(card("aaaaaaaaaaa"));
   cards[0].link.href = cards[1].link.href;
@@ -60,15 +60,18 @@ async function flush() {
   assert.equal(checks, 2);
   assert.equal(cards[0].anchor.badge.isConnected, false);
   assert.equal(cards[2].anchor.badge.isConnected, true);
+  cards.push(card("eeeeeeeeeee"));
+  await flush();
+  assert.equal(cards[3].anchor.badge.textContent, "Might be clickbait");
   cards.push(card("nnnnnnnnnnn"));
   await flush();
-  assert.equal(checks, 2, "videos without captions are not sent");
+  assert.equal(checks, 3, "videos without captions are not sent");
   limited = true;
   cards.push(card("ccccccccccc"));
   await flush();
   cards.push(card("ddddddddddd"));
   await flush();
-  assert.equal(checks, 3, "checks pause once a limit is reached");
+  assert.equal(checks, 4, "checks pause once a limit is reached");
   location.pathname = "/watch";
   await flush();
   assert.equal(cards[2].anchor.badge.isConnected, false);

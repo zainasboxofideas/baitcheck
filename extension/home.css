@@ -18,3 +18,11 @@
   color: white;
   background: #a73f12;
 }
+.baitcheck-likely {
+  background: #a73f12;
+  color: #fff;
+}
+.baitcheck-likely::before {
+  color: #a73f12;
+  background: #fff;
+}

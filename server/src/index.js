@@ -1,6 +1,6 @@
 // Scores one YouTube video per request. Holds the OpenRouter key, a shared result cache and the spending limits.
 import {DurableObject} from "cloudflare:workers";
-import SPEC from "../../rubric.json";
+import SPEC from "./question.json";
 import PRIVACY from "./privacy.html";
 
 const OPENROUTER = "https://openrouter.ai/api/v1/decisions";
@@ -9,13 +9,8 @@ const CACHE_DAYS = 30;
 const MAX_BODY = 600_000; // 100,000 characters of Bengali is about 300 kB
 
 export function score(answers) {
-  let logit = SPEC.intercept;
-  for (const [name, weight] of Object.entries(SPEC.weights)) {
-    const p = answers?.[name]?.noul;
-    if (typeof p !== "number" || !(p >= 0 && p <= 1)) return null;
-    logit += weight * p;
-  }
-  return 1 / (1 + Math.exp(-logit));
+  const p = answers?.clickbait?.noul;
+  return typeof p === "number" && p >= 0 && p <= 1 ? p : null;
 }
 
 async function sha256(text) {
@@ -84,7 +79,7 @@ async function ask(video, jpeg, env) {
     body: JSON.stringify({
       model: SPEC.model,
       questions: SPEC.questions,
-      // Same wording as helper.py, which follows the benchmark the weights were fitted on.
+      // The question is the benchmark's "direct" task, word for word, so its published accuracy applies.
       state: [
         "TITLE: " + video.title,
         video.lang === "bn" ? "THUMBNAIL (image; may contain Bengali text):" : "THUMBNAIL (image):",
@@ -113,7 +108,7 @@ async function check(request, env) {
   if (!video) return Response.json({status: "bad request"}, {status: 400});
 
   // The transcript comes from the client, so it is part of the key: nobody can plant a result for other viewers.
-  const key = await sha256(JSON.stringify([SPEC.model, video.id, video.title, video.lang, video.transcript]));
+  const key = await sha256(JSON.stringify([SPEC, video.id, video.title, video.lang, video.transcript]));
   let ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
   if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":"); // one IPv6 household is one /64
   const ledger = env.LEDGER.get(env.LEDGER.idFromName("main"));

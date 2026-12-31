@@ -7,6 +7,8 @@
   const dwell = new Map();
   const onHome = () => enabled && location.pathname === "/";
   const LIMITS = ["daily limit reached", "daily budget used up", "budget used up"];
+  const level = score => score > 0.75 ? "likely" : score > 0.5 ? "might" : null;
+  const LABELS = {likely: "Likely clickbait", might: "Might be clickbait"};
   let enabled = false;
   let paused = 0;
   let timer;
@@ -23,10 +25,11 @@
 
   function paint(card, video, result) {
     const entry = tracked.get(card);
-    if (entry.badge?.isConnected || !(result?.score >= 0.5)) return;
+    const found = level(result.score);
+    if (entry.badge?.isConnected || !found) return;
     const badge = document.createElement("span");
-    badge.className = "baitcheck-warning";
-    badge.textContent = "Possible clickbait";
+    badge.className = "baitcheck-warning baitcheck-" + found;
+    badge.textContent = LABELS[found];
     badge.title = "BaitCheck score: " + Math.round(result.score * 100) + " out of 100. This is an AI estimate and can be wrong.";
     video.anchor.after(badge);
     entry.badge = badge;
@@ -111,7 +114,7 @@
     for (const card of visible) {
       const result = results.get(tracked.get(card)?.key);
       if (!result) continue;
-      const label = result.score >= 0.5 ? "flagged" : result.score != null ? "with no warning" : result.status;
+      const label = LABELS[level(result.score)]?.toLowerCase() ?? (result.score != null ? "with no warning" : result.status);
       counts[label] = (counts[label] || 0) + 1;
     }
     reply({counts, paused: Date.now() < paused});

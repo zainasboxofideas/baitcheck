@@ -28,7 +28,7 @@ Set in `server/wrangler.jsonc`; run `npm run deploy` after a change.
 | `DAILY_BUDGET_USD` | 0.50 | All users together, per UTC day |
 | `CHECKS_PER_USER_PER_DAY` | 60 | Per IP address, per UTC day. Cached results are free and do not count |
 
-The benchmark averaged $0.00062 per check, so $15 is about 24,000 checks. Also set a credit limit on the OpenRouter key itself, as a backstop that does not depend on this code.
+The benchmark averaged $0.00059 per check, so $15 is about 25,000 checks. Also set a credit limit on the OpenRouter key itself, as a backstop that does not depend on this code.
 
 ## Caption access
 

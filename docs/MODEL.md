@@ -1,6 +1,16 @@
 # Model and training
 
-Run the commands on this page from the repository root.
+## What the published extension uses
+
+The hosted server asks google/gemini-decision-2 one question, `server/src/question.json`. It is the "direct" task from ../clickbait-dataset/bench/run_decisions.py, word for word, and its answer is the score. Nothing is fitted or fine-tuned. On 4,992 answered benchmark videos:
+
+| Score | Label | Share of videos | Clickbait by human majority |
+|---|---|---|---|
+| over 0.75 | Likely clickbait | 46% | 80% |
+| over 0.5, up to 0.75 | Might be clickbait | 15% | 50% |
+| 0.5 or lower | none | 39% | 21% |
+
+The rest of this page covers the ten-question rubric and its weights. Only `helper.py` and `train.py` use them. They are kept for later fine-tuning. Run the commands from the repository root.
 
 ## Model and language coverage
 

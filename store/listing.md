@@ -6,7 +6,7 @@
 
 BaitCheck marks videos on your YouTube home page whose title or thumbnail may not match what the video delivers.
 
-It compares the title and thumbnail with the video's captions. If they don't seem to match, a "Possible clickbait" label appears next to the title. Hover over the label to see the score.
+It compares the title and thumbnail with the video's captions. If they don't seem to match, a label appears next to the title: "Likely clickbait" for a strong sign, or "Might be clickbait" when it is uncertain. Hover over the label to see the score.
 
 Good to know:
 • Warnings are AI estimates and can be wrong.
