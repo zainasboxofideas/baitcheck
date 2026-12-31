@@ -41,11 +41,17 @@ node scripts/build.mjs http://127.0.0.1:8787    # local server
 
 This writes `dist/extension` (for **Load unpacked** at `chrome://extensions`) and `dist/baitcheck-<version>.zip` for the Chrome Web Store. The `extension/` folder itself always uses the local server. Raise `version` in `extension/manifest.json` before each store update.
 
+To publish the zip on GitHub, commit and push first, then run:
+
+```sh
+gh release create v<version> dist/baitcheck-<version>.zip --prerelease --generate-notes
+```
+
 The store steps are in [`store/listing.md`](../store/listing.md).
 
 ## After the store assigns an ID
 
-Set `ALLOWED_ORIGIN` in `server/wrangler.jsonc` to `chrome-extension://<id>` and push. The server then refuses other websites and extensions, including unpacked copies, which have a different ID. A script can still fake the header, so the spending limits remain the real protection.
+Set `ALLOWED_ORIGIN` in `server/wrangler.jsonc` to `chrome-extension://<id>` and push. The server then refuses other websites and extensions, including copies installed from a GitHub release, which have a different ID. A script can still fake the header, so the spending limits remain the real protection.
 
 ## Caption access
 

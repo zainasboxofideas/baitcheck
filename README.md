@@ -36,9 +36,11 @@ Most clickbait detectors judge the headline. BaitCheck checks the promise agains
 
 BaitCheck is not in the Chrome Web Store yet. The server is live, so you can try the extension now:
 
-1. Clone this repository and run `node scripts/build.mjs` in it.
+1. Download the `baitcheck` zip from [Releases](https://github.com/zainasboxofideas/baitcheck/releases) and unzip it into a folder you will keep.
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked** and select the `dist/extension` folder.
+3. Choose **Load unpacked** and select that folder.
+
+Copies installed this way do not update themselves.
 
 <p align="center">
   <img src="docs/images/welcome.png" alt="The BaitCheck welcome page, which explains what is sent and has an Agree and turn on button" width="720">
