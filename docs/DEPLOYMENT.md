@@ -1,34 +1,51 @@
 # Deployment
 
-## Deploy the server
+## Production
 
-```sh
-cd server
-npm install
-npx wrangler login
-npx wrangler deploy
-npx wrangler secret put OPENROUTER_API_KEY
-```
+| | |
+|---|---|
+| Server | https://baitcheck.maryamzaina96.workers.dev |
+| Privacy policy | https://baitcheck.maryamzaina96.workers.dev/privacy |
+| Deploys | Automatically by Cloudflare on every push to `main` |
+| Root directory | `/server` |
+| Build command | `npm test` |
+| Deploy command | `npx wrangler deploy` |
+| Storage | Durable Object `LEDGER` (score cache, spending and daily counts) |
 
-Then, from the repository root, build the extension with the address that `deploy` prints:
+A failing test stops the deployment. Limits and other settings come from `server/wrangler.jsonc`, so change them there: values edited in the Cloudflare dashboard are overwritten by the next deployment.
 
-```sh
-node scripts/build.mjs https://baitcheck.<subdomain>.workers.dev
-```
+### The API secret
 
-This writes `dist/extension` (for **Load unpacked** at `chrome://extensions`) and a zip for the Chrome Web Store. `store/listing.md` has the text for the store forms. After the store assigns an ID, set `ALLOWED_ORIGIN` to `chrome-extension://<id>` and deploy again. This blocks other websites and casual misuse, but a script can fake the header, so the spending limits remain the real protection.
+`OPENROUTER_API_KEY` is stored encrypted in Cloudflare, not in this repository. It is listed under `secrets.required` in `wrangler.jsonc`, so a deployment fails if it is missing. Never add a variable with the same name to `vars`: that would delete the secret.
+
+To replace the key, run `npx wrangler secret put OPENROUTER_API_KEY` in `server/`, or edit it in the dashboard, then revoke the old key on OpenRouter.
 
 ## Spending limits
 
-Set in `server/wrangler.jsonc`; run `npm run deploy` after a change.
-
-| Setting | Default | Meaning |
+| Setting | Value | Meaning |
 |---|---|---|
 | `TOTAL_BUDGET_USD` | 15 | All spending since the first deployment |
 | `DAILY_BUDGET_USD` | 0.50 | All users together, per UTC day |
-| `CHECKS_PER_USER_PER_DAY` | 60 | Per IP address, per UTC day. Cached results are free and do not count |
+| `CHECKS_PER_USER_PER_DAY` | 60 | New checks per IP address (per /64 for IPv6), per UTC day. Cached results do not count |
 
-The benchmark averaged $0.00059 per check, so $15 is about 25,000 checks. Also set a credit limit on the OpenRouter key itself, as a backstop that does not depend on this code.
+The benchmark averaged $0.00059 per check, so $15 is about 25,000 checks. Also set a credit limit on the OpenRouter key itself, as a backstop that does not depend on this code. Deleting the Durable Object resets the recorded spending.
+
+## Build the extension
+
+From the repository root:
+
+```sh
+node scripts/build.mjs                          # production server
+node scripts/build.mjs http://127.0.0.1:8787    # local server
+```
+
+This writes `dist/extension` (for **Load unpacked** at `chrome://extensions`) and `dist/baitcheck-<version>.zip` for the Chrome Web Store. The `extension/` folder itself always uses the local server. Raise `version` in `extension/manifest.json` before each store update.
+
+The store steps are in [`store/listing.md`](../store/listing.md).
+
+## After the store assigns an ID
+
+Set `ALLOWED_ORIGIN` in `server/wrangler.jsonc` to `chrome-extension://<id>` and push. The server then refuses other websites and extensions, including unpacked copies, which have a different ID. A script can still fake the header, so the spending limits remain the real protection.
 
 ## Caption access
 

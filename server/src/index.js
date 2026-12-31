@@ -63,6 +63,14 @@ export class Ledger extends DurableObject {
   }
 }
 
+// One IPv6 household is one /64, so keep the first four groups after expanding "::".
+function network(ip) {
+  if (!ip.includes(":")) return ip;
+  const [head, tail] = ip.split("::").map(part => part.split(":").filter(Boolean));
+  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  return groups.slice(0, 4).join(":");
+}
+
 function parse(body) {
   const {id, title, lang, transcript} = body ?? {};
   if (typeof id !== "string" || !/^[\w-]{11}$/.test(id)) return;
@@ -109,8 +117,7 @@ async function check(request, env) {
 
   // The transcript comes from the client, so it is part of the key: nobody can plant a result for other viewers.
   const key = await sha256(JSON.stringify([SPEC, video.id, video.title, video.lang, video.transcript]));
-  let ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  if (ip.includes(":")) ip = ip.split(":").slice(0, 4).join(":"); // one IPv6 household is one /64
+  const ip = network(request.headers.get("CF-Connecting-IP") ?? "unknown");
   const ledger = env.LEDGER.get(env.LEDGER.idFromName("main"));
   const slot = await ledger.reserve(key, ip);
   if (slot.score != null) return Response.json({status: "scored", score: slot.score});

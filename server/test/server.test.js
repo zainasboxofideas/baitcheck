@@ -1,6 +1,7 @@
 // Runs the real Worker in Miniflare with YouTube and OpenRouter simulated. No network, no cost.
 import assert from "node:assert/strict";
 import {test} from "node:test";
+import {readFileSync} from "node:fs";
 import {build} from "esbuild";
 import {Miniflare, Response, convertV4MiniflareOptions} from "miniflare";
 import SPEC from "../src/question.json" with {type: "json"};
@@ -72,6 +73,30 @@ test("limits each user but not others", async t => {
   assert.equal((await post()).code, 200, "cached results stay available");
   assert.equal((await post({title: "B"}, v6)).code, 200);
   assert.equal((await post({title: "C"}, {"CF-Connecting-IP": "2001:db8:1:2:bbbb::1"})).status, "daily limit reached");
+});
+
+test("shortened IPv6 addresses in one /64 share a limit", async t => {
+  const {post} = await server(t, {CHECKS_PER_USER_PER_DAY: "1"});
+  assert.equal((await post({title: "A"}, {"CF-Connecting-IP": "2001:db8::1:2:3:4"})).code, 200);
+  assert.equal((await post({title: "B"}, {"CF-Connecting-IP": "2001:db8::9:8:7:6"})).code, 429);
+  assert.equal((await post({title: "C"}, {"CF-Connecting-IP": "2001:db8:0:1::1"})).code, 200, "a different /64");
+});
+
+test("the limits in wrangler.jsonc hold", async t => {
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  const limits = {...config.vars, ALLOWED_ORIGIN: ""};
+  const perUser = Number(limits.CHECKS_PER_USER_PER_DAY);
+  const one = await server(t, limits);
+  for (let i = 0; i < perUser; i++) assert.equal((await one.post({title: "T" + i})).code, 200);
+  assert.equal((await one.post({title: "over"})).status, "daily limit reached");
+  assert.equal(one.calls.length, perUser);
+
+  const price = 0.05;
+  const many = await server(t, limits, () => Response.json({answers, usage: {cost: price}}));
+  let last;
+  for (let i = 0; i < 20; i++) last = await many.post({title: "T" + i}, {"CF-Connecting-IP": "10.0.0." + i});
+  assert.equal(last.status, "daily budget used up");
+  assert.ok(many.calls.length * price <= Number(limits.DAILY_BUDGET_USD) + price);
 });
 
 test("parallel requests cannot pass the budget", async t => {

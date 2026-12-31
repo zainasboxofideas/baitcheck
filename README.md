@@ -34,7 +34,11 @@ Most clickbait detectors judge the headline. BaitCheck checks the promise agains
 
 ## Install
 
-BaitCheck is not in the Chrome Web Store yet. To try it now, [run it locally](#development).
+BaitCheck is not in the Chrome Web Store yet. The server is live, so you can try the extension now:
+
+1. Clone this repository and run `node scripts/build.mjs` in it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the `dist/extension` folder.
 
 <p align="center">
   <img src="docs/images/welcome.png" alt="The BaitCheck welcome page, which explains what is sent and has an Agree and turn on button" width="720">
@@ -77,11 +81,11 @@ Results are from [BanglaTubeBait](https://huggingface.co/datasets/bruteforcebun/
 | Captions and their language | Cookies |
 | | Watch history or searches |
 
-The server passes the title, thumbnail and captions to a Google AI model through OpenRouter. It sees your IP address, as any server does, and uses a salted hash of it to apply the daily limit. Scores are cached for up to 30 days with no record of who asked. Read the full [privacy policy](server/src/privacy.html).
+The server passes the title, thumbnail and captions to a Google AI model through OpenRouter. It sees your IP address, as any server does, and uses a salted hash of it to apply the daily limit. Scores are cached for up to 30 days with no record of who asked. Read the full [privacy policy](https://baitcheck.maryamzaina96.workers.dev/privacy).
 
 ## Development
 
-You need Node 22 or later and an [OpenRouter](https://openrouter.ai) API key. Live checks cost about $0.0006 each.
+To run your own server, you need Node 22 or later and an [OpenRouter](https://openrouter.ai) API key. Live checks cost about $0.0006 each.
 
 ```sh
 git clone https://github.com/zainasboxofideas/baitcheck.git
@@ -91,13 +95,13 @@ echo 'OPENROUTER_API_KEY=your-key' > .dev.vars
 npx wrangler dev
 ```
 
-Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the `extension` folder.
+Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the `extension` folder, which uses the local server. Pushing to `main` [deploys to production](docs/DEPLOYMENT.md).
 
 | Path | Contents |
 |---|---|
 | [`extension/`](extension) | The Chrome extension, in plain JavaScript |
 | [`server/`](server) | Cloudflare Worker: scoring, cache and spending limits |
-| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Deploying, budgets and the store build |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production setup, spending limits and builds |
 | [`docs/MODEL.md`](docs/MODEL.md) | Model, language coverage and English training |
 | [`store/`](store) | Chrome Web Store listing |
 | `helper.py`, `train.py` | Earlier local server and the training tools |
