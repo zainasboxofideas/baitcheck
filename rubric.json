@@ -1,0 +1,58 @@
+{
+  "model": "google/gemini-decision-2",
+  "questions": {
+    "thumbnail_content_absent": {
+      "type": "noul",
+      "instructions": "Compare the THUMBNAIL with the TRANSCRIPT. Are the people, objects or events shown in the thumbnail missing from the video, or only a minor part of it?"
+    },
+    "thumbnail_promise_unmet": {
+      "type": "noul",
+      "instructions": "Compare the THUMBNAIL with the TRANSCRIPT. Does the video fail to deliver the outcome the thumbnail promises?"
+    },
+    "thumbnail_image_fake": {
+      "type": "noul",
+      "instructions": "Look at the THUMBNAIL. Is the thumbnail image fake or out of context (an old photo shown as new, or an edited image presented as real)?"
+    },
+    "thumbnail_text_misleading": {
+      "type": "noul",
+      "instructions": "Compare text written on the THUMBNAIL with the TRANSCRIPT. Does the thumbnail text state or imply something the video contradicts, never supports, or exaggerates? If the thumbnail has no text, the answer is no."
+    },
+    "title_false_claim": {
+      "type": "noul",
+      "instructions": "Compare the TITLE with the TRANSCRIPT. Does the title state something the video contradicts or never supports?"
+    },
+    "title_withheld_payoff": {
+      "type": "noul",
+      "instructions": "Compare the TITLE with the TRANSCRIPT. Does the title hold back the main point to force a click, and the video then gives little or nothing? A question title that the video answers does not count."
+    },
+    "title_overhyped": {
+      "type": "noul",
+      "instructions": "Compare the TITLE with the TRANSCRIPT. Does the title use alarm or superlatives that the video does not justify, stated as fact?"
+    },
+    "title_bait_and_switch": {
+      "type": "noul",
+      "instructions": "Compare the TITLE with the TRANSCRIPT. Is the topic the title promises only mentioned in passing, left to the very end, or replaced by something else (often an advertisement)?"
+    },
+    "sensational_style": {
+      "type": "noul",
+      "instructions": "Look at the TITLE and THUMBNAIL only. Do they use a sensational style (urgency words, ALL CAPS, emoji, arrows or circles, shocked faces, light hype), regardless of whether the content matches?"
+    },
+    "satire_or_comedy": {
+      "type": "noul",
+      "instructions": "Is the video clearly comedy or satire, recognisable as such from its title, thumbnail or content?"
+    }
+  },
+  "weights": {
+    "thumbnail_content_absent": 0.5001099847486952,
+    "thumbnail_promise_unmet": 1.0385585293077662,
+    "thumbnail_image_fake": -0.20873385877115025,
+    "thumbnail_text_misleading": 1.3433812139796797,
+    "title_false_claim": -1.0639054882454666,
+    "title_withheld_payoff": 1.1520476012800658,
+    "title_overhyped": 2.2258955942442498,
+    "title_bait_and_switch": 0.1551454819497407,
+    "sensational_style": 0.9996767523400709,
+    "satire_or_comedy": -1.1733215311439176
+  },
+  "intercept": -2.944259811328484
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Set up BaitCheck</title>
+<link rel="stylesheet" href="pages.css">
+<body class="welcome">
+<main>
+<img src="icons/128.png" width="64" height="64" alt="">
+<h1>See which videos may not deliver</h1>
+<p>BaitCheck compares each title and thumbnail on your YouTube home page with what is said in the video. If they don’t match, you’ll see this next to the title:</p>
+<p><span class="baitcheck-warning">Possible clickbait</span></p>
+<h2>What BaitCheck sends</h2>
+<p>To check a video, BaitCheck sends its <strong>ID, title and captions</strong> to the BaitCheck server. The server passes the title, thumbnail and captions to a Google AI model through OpenRouter. This shows the server which videos appear on your home page.</p>
+<p>It doesn’t send your name, Google account, cookies, watch history or searches. <a id="privacy" target="_blank">Privacy policy</a></p>
+<h2>What to expect</h2>
+<p>Warnings are AI estimates and can be wrong. BaitCheck was tested on Bengali videos, so it may be less accurate in other languages. Videos without captions, Shorts and live streams aren’t checked, and there is a daily limit.</p>
+<button id="toggle"></button>
+<p id="state" role="status"></p>
+</main>
+<script src="config.js"></script>
+<script src="welcome.js"></script>
+</body>
+</html>

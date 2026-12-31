@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "BaitCheck for YouTube",
+  "version": "1.0.0",
+  "description": "Marks videos on your YouTube home page whose title or thumbnail may not match what the video delivers.",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1:8787/*"],
+  "background": {"service_worker": "worker.js"},
+  "action": {"default_popup": "popup.html"},
+  "icons": {"16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png"},
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*"],
+    "js": ["captions.js", "home.js"],
+    "css": ["home.css"]
+  }]
+}
