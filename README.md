@@ -1,83 +1,118 @@
-# BaitCheck for YouTube
+<p align="center">
+  <img src="docs/images/banner.png" alt="BaitCheck: know before you click. An illustrated YouTube feed with one video marked Possible clickbait." width="100%">
+</p>
 
-A Chrome extension that adds a **Possible clickbait** warning to videos on the YouTube home page when the title or thumbnail may not match the content (score of 0.5 or higher). Shorts, live streams and videos without captions are not checked.
+<p align="center">
+  <b>A Chrome extension that warns you when a YouTube title or thumbnail may not match the video.</b>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Chrome-116%2B-a73f12" alt="Chrome 116 or later">
+  <img src="https://img.shields.io/badge/Manifest-V3-a73f12" alt="Manifest V3">
+  <img src="https://img.shields.io/badge/Server-Cloudflare%20Workers-a73f12" alt="Runs on Cloudflare Workers">
+  <img src="https://img.shields.io/badge/Status-pre--release-625951" alt="Status: pre-release">
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#accuracy">Accuracy</a> ·
+  <a href="#privacy">Privacy</a> ·
+  <a href="#development">Development</a>
+</p>
+
+---
+
+## Why BaitCheck
+
+Most clickbait detectors judge the headline. BaitCheck checks the promise against the content: it compares the title and thumbnail with what is actually said in the video. A dramatic title is fine if the video delivers.
+
+- **Warnings where you browse.** A small label appears next to the title on your YouTube home page.
+- **Checks the thumbnail too.** An honest title with a misleading image can still be flagged.
+- **Off until you agree.** Nothing is sent until you turn it on, and one click turns it off.
+- **No account or API key.** Install it and turn it on.
+
+## Install
+
+BaitCheck is not in the Chrome Web Store yet. To try it now, [run it locally](#development).
+
+<p align="center">
+  <img src="docs/images/welcome.png" alt="The BaitCheck welcome page, which explains what is sent and has an Agree and turn on button" width="720">
+</p>
 
 ## How it works
 
-1. `extension/` waits until a video has been in view for 0.8 seconds, then gets its captions from YouTube in the viewer's browser, without their sign-in.
-2. It sends the video ID, title and captions to `server/`, a Cloudflare Worker. The Worker fetches the thumbnail, asks google/gemini-decision-2 on OpenRouter the ten questions in `rubric.json`, and combines the answers into a score.
-3. The Worker holds the OpenRouter key, caches scores for 30 days and enforces the spending limits.
+```mermaid
+flowchart LR
+    A["Video stays in view<br>on YouTube Home"] --> B["Your browser<br>gets the captions"]
+    B --> C["BaitCheck server<br>checks cache and limits"]
+    C --> D["AI model answers<br>10 questions"]
+    D --> E["Answers become<br>one score"]
+    E --> F["50 or higher:<br>Possible clickbait"]
+```
 
-Nothing is sent until the viewer agrees on the welcome page.
+The [ten questions](rubric.json) cover things like whether the thumbnail shows something that isn't in the video, whether the title makes a false claim, and whether the promised topic is ever delivered. A classifier fitted on human-labeled videos weighs the answers into a score from 0 to 100.
 
-The caption request uses YouTube's undocumented player endpoint with its Android client, as yt-dlp does. YouTube can change or block it at any time. If all videos show "connection problem" or "without captions", start with `extension/captions.js`.
+Shorts, live streams and videos without captions are not checked. New checks have a daily limit.
 
-## Spending limits
+## Accuracy
 
-Set in `server/wrangler.jsonc`; run `npm run deploy` after a change.
+| Bengali benchmark, 5,000 videos | Result |
+|---|---|
+| Accuracy | 78.8% |
+| Macro-F1 | 0.787 |
+| Labels | Majority vote of 3 people per video |
 
-| Setting | Default | Meaning |
-|---|---|---|
-| `TOTAL_BUDGET_USD` | 15 | All spending since the first deployment |
-| `DAILY_BUDGET_USD` | 0.50 | All users together, per UTC day |
-| `CHECKS_PER_USER_PER_DAY` | 60 | Per IP address, per UTC day. Cached results are free and do not count |
+Results are from 5-fold cross-validation on [BanglaTubeBait](https://huggingface.co/datasets/bruteforcebun/bengali-youtube-clickbait-5k). **Other languages have not been validated.** A warning is an estimate, not a fact check, and a video without a warning may not have been checked.
 
-The benchmark averaged $0.00062 per check, so $15 is about 24,000 checks. Also set a credit limit on the OpenRouter key itself, as a backstop that does not depend on this code.
+[More about the model and training →](docs/MODEL.md)
 
-## Deploy the server
+## Privacy
+
+| Sent to check a video | Never sent |
+|---|---|
+| Video ID and title | Name or Google account |
+| Captions and their language | Cookies |
+| | Watch history or searches |
+
+The server passes the title, thumbnail and captions to a Google AI model through OpenRouter. It sees your IP address, as any server does, and uses a salted hash of it to apply the daily limit. Scores are cached for up to 30 days with no record of who asked. Read the full [privacy policy](server/src/privacy.html).
+
+## Development
+
+You need Node 22 or later and an [OpenRouter](https://openrouter.ai) API key. Live checks cost about $0.0006 each.
 
 ```sh
-cd server
+git clone https://github.com/zainasboxofideas/baitcheck.git
+cd baitcheck/server
 npm install
-npx wrangler login
-npx wrangler deploy
-npx wrangler secret put OPENROUTER_API_KEY
+echo 'OPENROUTER_API_KEY=your-key' > .dev.vars
+npx wrangler dev
 ```
 
-Then build the extension with the address that `deploy` prints:
+Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the `extension` folder.
+
+| Path | Contents |
+|---|---|
+| [`extension/`](extension) | The Chrome extension, in plain JavaScript |
+| [`server/`](server) | Cloudflare Worker: scoring, cache and spending limits |
+| [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Deploying, budgets and the store build |
+| [`docs/MODEL.md`](docs/MODEL.md) | Model, language coverage and English training |
+| [`store/`](store) | Chrome Web Store listing |
+| `helper.py`, `train.py` | Earlier local server and the training tools |
+
+### Tests
 
 ```sh
-node scripts/build.mjs https://baitcheck.<subdomain>.workers.dev
+node test_home.cjs                 # extension on a simulated home page
+(cd server && npm test)            # scoring, limits and budget
+python -m pip install -r requirements-training.txt
+python -m unittest -v              # training tools
 ```
 
-This writes `dist/extension` (for **Load unpacked** at `chrome://extensions`) and a zip for the Chrome Web Store. `store/listing.md` has the text for the store forms. After the store assigns an ID, set `ALLOWED_ORIGIN` to `chrome-extension://<id>` and deploy again. This blocks other websites and casual misuse, but a script can fake the header, so the limits above remain the real protection.
+The tests make no paid requests.
 
-## Develop
+## Credits
 
-`cd server && npx wrangler dev` with `OPENROUTER_API_KEY` in `server/.dev.vars`, then load `extension/` unpacked. It points to 127.0.0.1:8787. Live checks cost credits.
+The scoring weights come from BanglaTubeBait, whose labels and annotations are licensed [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/).
 
-`helper.py` is the earlier local server. The published extension does not use it, but `train.py` imports it.
-
-## Model and language coverage
-
-rubric.json contains the ten v1.1 questions from ../clickbait-dataset/bench/run_decisions.py and the Gemini Decision 2 all_folds logistic coefficients from bench/results/decisions_coefficients.csv. These were fitted on [BanglaTubeBait](https://huggingface.co/datasets/bruteforcebun/bengali-youtube-clickbait-5k) (labels and annotations CC BY-NC 4.0). The benchmark reports 0.787 cross-validated macro-F1 on Bengali videos. Live inputs use current YouTube captions and thumbnails. Results on other languages are unvalidated. The score is an estimate of possible mismatch, not a fact check.
-
-## English training
-
-english-sample.csv contains 1,000 unique video IDs from 917 channels. english-reserve.csv contains another 1,000. Source: [davanstrien/YouTube-Commons-en-sample](https://huggingface.co/datasets/davanstrien/YouTube-Commons-en-sample), default/train, 41,970 rows. The CSV row indices are zero-based. Sampling took a 100-row block from each of 20 consecutive 2,098-row strata, with start offset floor(U * 1998) within each stratum. Both languages had to be en (original and transcription), with at least 80 words and valid IDs. After deduplication the pool was Fisher-Yates shuffled and split in half. Both passes start with seed 20261231 and draw U by updating the seed to (1664525 * seed + 1013904223) modulo 2^32 then dividing by 2^32. This is a clustered sample of Creative Commons videos, not a uniform sample of YouTube or its recommendations. Availability, current content and clickbait labels remain unverified.
-
-Install requirements-training.txt in the Python environment. The following commands use the local workspace environment. Run from this directory.
-
-```sh
-../.venv/bin/python train.py collect --limit 2000
-../.venv/bin/python train.py label --reviewer 1
-../.venv/bin/python train.py label --reviewer 2
-../.venv/bin/python train.py label --reviewer 3
-../.venv/bin/python train.py features --env-file ../clickbait-dataset/.env --limit 1000
-../.venv/bin/python train.py fit
-```
-
-- Collection stops at 1,000 usable examples, checking current captions with langdetect and saving thumbnails and transcripts locally in training-data/. Reruns skip completed items. Five consecutive extraction exceptions stop a run.
-- Have three people review independently and sequentially, following ../clickbait-dataset/docs/RUBRIC.md. Compare title and thumbnail promises with delivery. The CLI opens the thumbnail and prints the transcript and watch URL. Use 1 for clickbait, 0 for fair, s to skip, q to pause. Each reviewer can resume. A label is the majority of three votes.
-- Features sends up to the specified number of paid requests for fully labeled examples, reusing completed responses. Start small to estimate costs. The model answers are inputs to the classifier. Human votes provide the targets.
-- Fit trains a separate English logistic regression using the Bengali benchmark's regularization strength. It reports five-fold macro-F1 with channels kept separate and compares the original weights on the same English cases. Check sample size, class balance and performance before deployment. helper.py uses a validated candidate for English captions if it is copied to english.json. The hosted server does not load it yet. This does not change Gemini's own parameters.
-
-## Tests
-
-```sh
-../.venv/bin/python -m unittest -v
-node test_home.cjs
-(cd server && npm test)
-```
-
-These cover the scoring, budget and user limits under parallel requests, input checks, a synthetic fit and simulated homepage navigation. They do not connect to YouTube or OpenRouter.
+BaitCheck is not affiliated with YouTube or Google.
