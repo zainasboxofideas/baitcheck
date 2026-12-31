@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BaitCheck · Spot clickbait on YouTube</title>
+<meta name="description" content="Compare video titles and thumbnails with captions before you click. Try the free BaitCheck beta for desktop Chrome and Edge.">
+<link rel="icon" href="/icon.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9ff;color:#191630;font:17px/1.58 system-ui,sans-serif}
+main,nav,footer{width:min(1100px,90%);margin:auto}
+nav,footer,.brand,.actions{display:flex;align-items:center;gap:22px}
+nav,footer{padding:24px 0;font-size:15px}
+.brand{margin-right:auto;gap:9px;font-weight:800;font-size:22px;letter-spacing:-1px}
+a{color:#4824c6;text-underline-offset:4px}
+nav a{text-decoration:none;font-weight:600}
+a:hover{text-decoration:underline}
+header{display:grid;grid-template-columns:1.16fr 1fr;align-items:center;gap:6%;padding:80px 0 100px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(48px,6.3vw,85px);line-height:1.01;letter-spacing:-.068em;margin:18px 0 24px}
+em{font-style:normal;color:#5428dc}
+p,li,small{color:#59566c}
+small{font-size:14px}
+.kicker{font:bold 12px/1.6 monospace;letter-spacing:.12em;color:#5428dc;text-transform:uppercase}
+.actions{margin:30px 0 12px;flex-wrap:wrap;gap:14px 22px;font-size:16px}
+.primary{background:#5124d8;color:white;padding:15px 23px;border-radius:13px;text-decoration:none;font-weight:700;box-shadow:0 6px 18px #4218bf25}
+.primary:hover{background:#3712a7;text-decoration:none}
+figure{margin:0;padding:18px;border:1px solid #e3def8;border-radius:27px;background:white;box-shadow:0 25px 65px #4926a81c,12px -12px #e6deff}
+svg{display:block;width:100%;border-radius:15px}
+figcaption{padding:16px 6px 6px}
+h3{line-height:1.3;letter-spacing:-.025em}
+summary{cursor:pointer;font-weight:650}
+figure summary{display:inline-block;margin:13px 0 7px;background:#a73f12;color:#fff;padding:4px 10px;font-size:14px;border-radius:7px}
+figure summary:after{content:" +"}
+figure details[open] summary:after{content:" −"}
+details p{font-size:16px;margin:8px 0}
+section{border-top:1px solid #dedbec;padding:48px 0}
+h2{font-size:clamp(29px,4vw,42px);letter-spacing:-.05em;line-height:1.15;margin:0 0 24px}
+ol{display:grid;grid-template-columns:repeat(3,1fr);gap:38px;list-style:none;padding:0;counter-reset:step}
+li:before{counter-increment:step;content:"0" counter(step);display:block;color:#5428dc;font:bold 16px monospace;margin-bottom:14px}
+li strong{display:block;color:#191630;margin-bottom:6px}
+code{font-size:.9em;overflow-wrap:anywhere}
+section details{border-top:1px solid #dedbec;padding:15px 0}
+footer{justify-content:space-between;border-top:1px solid #dedbec}
+@media(max-width:780px){header,ol{grid-template-columns:1fr;gap:38px}header{padding:38px 0 54px}figure{max-width:490px}nav{gap:13px;font-size:14px}.brand{font-size:19px}.brand img{width:32px;height:32px}section{padding:34px 0}ol{gap:22px}li:before{margin-bottom:5px}}
+</style>
+<nav><span class="brand"><img src="/icon.png" alt="" width="42" height="42"> BaitCheck</span><a href="#install">Install</a><a href="/privacy">Privacy</a></nav>
+<main>
+<header>
+<div>
+<div class="kicker">For desktop YouTube</div>
+<h1>Know before<br><em>you click.</em></h1>
+<p>BaitCheck compares a video’s title and thumbnail with its captions. If the promise looks bigger than the story, you’ll see a warning beside the title.</p>
+<div class="actions"><a class="primary" href="/baitcheck-1.1.1.zip" download>Download beta ↓</a><a href="#install">How to install</a></div>
+<small>v1.1.1 · Free ZIP for Chrome and Edge · Developer mode required</small>
+</div>
+<figure>
+<svg viewBox="0 0 480 270" role="img" aria-label="Illustration of a rocket flying past a cratered moon">
+<defs>
+<linearGradient id="sky" x2=".9" y2="1"><stop stop-color="#141043"/><stop offset="1" stop-color="#713fe8"/></linearGradient>
+<linearGradient id="moon" x2=".3" y2="1"><stop stop-color="#fff6da"/><stop offset="1" stop-color="#f9ae88"/></linearGradient>
+<pattern id="stars" width="115" height="89" patternUnits="userSpaceOnUse"><g fill="#fff8ce"><circle cx="19" cy="16" r="1.5"/><circle cx="61" cy="71" r="1"/><path d="M90 28l1.5 6 5 1-5 1-1.5 6-1.5-6-5-1 5-1z"/></g></pattern>
+</defs>
+<rect width="480" height="270" fill="url(#sky)"/><rect width="480" height="270" fill="url(#stars)"/>
+<circle cx="341" cy="132" r="104" fill="#ffffff0d"/><circle cx="341" cy="132" r="91" fill="url(#moon)"/>
+<g fill="#df8275" opacity=".42"><circle cx="375" cy="95" r="22"/><circle cx="345" cy="70" r="8"/><circle cx="310" cy="171" r="24"/><circle cx="350" cy="193" r="10"/><circle cx="404" cy="147" r="9"/></g>
+<path d="M-20 282Q50 256 144 159" fill="none" stroke="#c7aaff" stroke-width="8" stroke-dasharray="9 9"/>
+<g transform="translate(158 143) rotate(46)"><path fill="#ffab47" d="M-16 40Q-24 63 0 99Q24 63 16 40"/><path fill="#fc755b" d="M-23-8Q-51 8-47 54L0 28 47 54Q51 8 23-8"/><path fill="white" d="M0-83Q-44-45-22 40H22Q44-45 0-83"/><path fill="#fc755b" d="M0-83Q-16-68-22-47H22Q16-68 0-83"/><circle cy="-12" r="17" fill="#392484" stroke="#c8baff" stroke-width="5"/></g>
+<rect x="412" y="231" width="57" height="28" rx="6" fill="#120c35"/><text x="440" y="251" fill="white" font-family="sans-serif" font-size="16" text-anchor="middle">8:24</text>
+</svg>
+<figcaption><h3>We found a hidden city on the Moon!</h3>
+<details><summary>Likely clickbait</summary><p><b>Example score · 92/100</b><br>Imagine the captions only describe how to build a model rocket. They never mention a city. In the extension, hover over the label to see the score.</p></details>
+<small>Interactive example · Select the label to see why.</small></figcaption>
+</figure>
+</header>
+<section id="install"><h2>Try the beta on your desktop</h2>
+<ol><li><strong>Extract the ZIP</strong>Download the beta and unzip it into a folder you’ll keep. This is a manual test build. Only load code you trust.</li>
+<li><strong>Load the extension</strong>Open <code>chrome://extensions</code> or <code>edge://extensions</code>. Turn on Developer mode, choose “Load unpacked” and select the folder containing <code>manifest.json</code>.</li>
+<li><strong>Choose whether to enable checks</strong>Read the setup page, then select “Agree and turn on” to start. Refresh YouTube. Use the toolbar popup to pause checks or see progress.</li></ol>
+</section>
+<section><h2>Before you install</h2>
+<details open><summary>What leaves my browser?</summary><p>Checks are off until you opt in. For videos that stay in view, BaitCheck sends video IDs, titles, caption languages and captions to its Cloudflare service. A Google AI model receives titles, thumbnails and captions through OpenRouter. Videos on search pages, in playlists and in History can reveal your interests. <a href="/privacy">Read the privacy policy</a>.</p></details>
+<details><summary>What do the labels mean?</summary><p>Scores over 50 out of 100 show “Might be clickbait” and scores over 75 show “Likely clickbait”. AI can be wrong. BaitCheck was tested on Bengali videos and may be less accurate in other languages.</p></details>
+<details><summary>Why are some videos unmarked?</summary><p>A video may be waiting for a check or have a low score. Shorts, live streams and videos without usable captions are skipped. New checks depend on shared service credit.</p></details>
+<details><summary>How do I update or remove the beta?</summary><p>This ZIP does not update automatically. To upgrade, replace the extracted files and select Reload on the extensions page. Remove the beta before installing a store version to avoid running two copies. To uninstall, select Remove on the extensions page.</p></details>
+<details><summary>How can I verify the download?</summary><p>Compare the SHA-256 of the original v1.1.1 ZIP with this value.</p><code>d871a97f4b26a701cf91b4f0c32c4e08127cf652a6eabc8393181d445e5e876e</code></details>
+</section>
+<footer><span>BaitCheck · Independent of YouTube and Google</span><a href="/privacy">Privacy</a></footer>
+</main>
+</html>

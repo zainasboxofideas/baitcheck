@@ -5,6 +5,7 @@
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
+  "assets": {"directory": "./public"},
   "durable_objects": {"bindings": [{"name": "LEDGER", "class_name": "Ledger"}]},
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["Ledger"]}],
   // Deploying keeps the stored secret, and fails if it is missing. Never add a var with the same name: it would replace it.
