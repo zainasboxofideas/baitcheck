@@ -10,9 +10,9 @@
 | Root directory | `/server` |
 | Build command | `npm test` |
 | Deploy command | `npx wrangler deploy` |
-| Storage | Durable Object `LEDGER` (score cache, spending and daily counts) |
+| Storage | Durable Object `LEDGER` (score cache) |
 
-A failing test stops the deployment. Limits and other settings come from `server/wrangler.jsonc`, so change them there: values edited in the Cloudflare dashboard are overwritten by the next deployment.
+A failing test stops the deployment. Worker settings come from `server/wrangler.jsonc`, so change them there: values edited in the Cloudflare dashboard are overwritten by the next deployment.
 
 ### The API secret
 
@@ -20,15 +20,9 @@ A failing test stops the deployment. Limits and other settings come from `server
 
 To replace the key, run `npx wrangler secret put OPENROUTER_API_KEY` in `server/`, or edit it in the dashboard, then revoke the old key on OpenRouter.
 
-## Spending limits
+## Spending
 
-| Setting | Value | Meaning |
-|---|---|---|
-| `TOTAL_BUDGET_USD` | 15 | All spending since the first deployment |
-| `DAILY_BUDGET_USD` | 0.50 | All users together, per UTC day |
-| `CHECKS_PER_USER_PER_DAY` | 60 | New checks per IP address (per /64 for IPv6), per UTC day. Cached results do not count |
-
-The benchmark averaged $0.00059 per check, so $15 is about 25,000 checks. Also set a credit limit on the OpenRouter key itself, as a backstop that does not depend on this code. Deleting the Durable Object resets the recorded spending.
+OpenRouter enforces the limit on the API key. BaitCheck has no per-IP, daily or lifetime quota. All users share the key, so a single user could consume the remaining credit. Cached scores stay available without a model call.
 
 ## Build the extension
 
@@ -51,7 +45,7 @@ The store steps are in [`store/listing.md`](../store/listing.md).
 
 ## After the store assigns an ID
 
-Set `ALLOWED_ORIGIN` in `server/wrangler.jsonc` to `chrome-extension://<id>` and push. The server then refuses other websites and extensions, including copies installed from a GitHub release, which have a different ID. A script can still fake the header, so the spending limits remain the real protection.
+Set `ALLOWED_ORIGIN` in `server/wrangler.jsonc` to `chrome-extension://<id>` and push. The server then refuses other websites and extensions, including copies installed from a GitHub release, which have a different ID. A script can still fake the header, so keep the OpenRouter key capped.
 
 ## Caption access
 

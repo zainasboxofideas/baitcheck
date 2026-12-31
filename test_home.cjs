@@ -9,8 +9,11 @@ const timers = new Map();
 let limited = false;
 function card(id) {
   const anchor = {after(badge) { this.badge = badge; badge.isConnected = true; }};
-  const link = {title: "Title", href: location.origin + "/watch?v=" + id, closest: () => anchor};
-  return {anchor, link, parentElement: {closest: () => null}, querySelector: () => link};
+  const link = {closest: () => anchor, title: "Title", href: location.origin + "/watch?v=" + id};
+  return {anchor, link, isConnected: true, tag: "ytd-rich-item-renderer",
+    closest: () => null, matches(tag) { return tag === this.tag; },
+    parentElement: {closest: () => null},
+    querySelector(sel) { return sel.includes("shorts") ? this.short : link; }};
 }
 const runtime = {
   onMessage: {addListener() {}},
@@ -33,7 +36,7 @@ vm.runInNewContext(fs.readFileSync("extension/home.js", "utf8"), {
     unobserve() {}
   },
   document: {
-    querySelectorAll: () => cards, addEventListener() {},
+    querySelectorAll: sel => cards.filter(c => sel.split(",").includes(c.tag)), addEventListener() {},
     createElement: () => ({remove() { this.isConnected = false; }})
   }
 });
@@ -66,13 +69,62 @@ async function flush() {
   cards.push(card("nnnnnnnnnnn"));
   await flush();
   assert.equal(checks, 3, "videos without captions are not sent");
+  location.pathname = "/results";
+  cards.push(card("affffffffff"));
+  await flush();
+  assert.equal(checks, 3, "old permission covers Home only");
+  onStorage({everywhere: {newValue: true}});
+  await flush();
+  assert.equal(checks, 4);
+  for (const [path, tag] of [
+    ["/results", "ytd-video-renderer"], ["/watch", "ytd-compact-video-renderer"],
+    ["/@test/videos", "ytd-grid-video-renderer"], ["/feed/subscriptions", "yt-lockup-view-model"],
+    ["/playlist", "ytd-playlist-video-renderer"], ["/feed/history", "ytd-video-renderer"],
+    ["/watch", "ytd-playlist-panel-video-renderer"]
+  ]) {
+    location.pathname = path;
+    const video = card("a" + String(checks).padStart(10, "0"));
+    video.tag = tag;
+    cards.push(video);
+    await flush();
+    assert.equal(video.anchor.badge?.textContent, "Likely clickbait", path + " " + tag);
+  }
+  const current = card("aiiiiiiiiii");
+  current.tag = "ytd-watch-metadata h1";
+  current.matches = tag => tag === "h1";
+  current.textContent = "Currently playing";
+  current.after = current.anchor.after.bind(current.anchor);
+  location.search = "?v=aiiiiiiiiii";
+  cards.push(current);
+  await flush();
+  assert.equal(current.anchor.badge?.textContent, "Likely clickbait");
+  const before = checks;
+  const short = card("ajjjjjjjjjj");
+  short.short = true;
+  const reel = card("akkkkkkkkkk");
+  reel.link.href = location.origin + "/shorts/akkkkkkkkkk";
+  cards.push(short, reel);
+  await flush();
+  assert.equal(checks, before, "mixed Shorts skipped");
+  location.pathname = "/shorts/akkkkkkkkkk";
+  cards.push(card("allllllllll"));
+  await flush();
+  assert.equal(checks, before, "Shorts viewer skipped");
+  assert.equal(cards[2].anchor.badge.isConnected, false);
+  location.pathname = "/@test/shorts";
+  await flush();
+  assert.equal(checks, before);
+  cards.pop();
+  cards.splice(cards.indexOf(current), 1);
+  location.pathname = "/";
+  await flush();
   limited = true;
   cards.push(card("ccccccccccc"));
   await flush();
   cards.push(card("ddddddddddd"));
   await flush();
-  assert.equal(checks, 4, "checks pause once a limit is reached");
-  location.pathname = "/watch";
+  assert.equal(checks, before + 1, "checks pause once a limit is reached");
+  location.pathname = "/shorts";
   await flush();
   assert.equal(cards[2].anchor.badge.isConnected, false);
   location.pathname = "/";
@@ -81,5 +133,5 @@ async function flush() {
   onStorage({enabled: {newValue: false}});
   await flush();
   assert.equal(cards[2].anchor.badge.isConnected, false, "turning it off removes warnings");
-  console.log("Homepage simulation passed");
+  console.log("YouTube coverage simulation passed");
 })();

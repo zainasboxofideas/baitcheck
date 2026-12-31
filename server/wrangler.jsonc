@@ -9,11 +9,7 @@
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["Ledger"]}],
   // Deploying keeps the stored secret, and fails if it is missing. Never add a var with the same name: it would replace it.
   "secrets": {"required": ["OPENROUTER_API_KEY"]},
-  // Spending limits.
   "vars": {
-    "TOTAL_BUDGET_USD": "15",
-    "DAILY_BUDGET_USD": "0.50",
-    "CHECKS_PER_USER_PER_DAY": "60",
     // Set to chrome-extension://<store id> once the Web Store assigns one.
     "ALLOWED_ORIGIN": ""
   }

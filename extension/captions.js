@@ -13,7 +13,9 @@ async function getCaptions(id) {
   });
   if (!response.ok) throw Error("player " + response.status);
   const player = await response.json();
-  if (player.videoDetails?.isLive) return null;
+  const details = player.videoDetails;
+  if (details?.isLive || details?.isShort || details?.isShorts ||
+      player.microformat?.playerMicroformatRenderer?.canonicalUrl?.includes("/shorts/")) return null;
   const track = pickTrack(player.captions?.playerCaptionsTracklistRenderer);
   if (!track) return null;
   const url = new URL(track.baseUrl);

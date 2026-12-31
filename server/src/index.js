@@ -1,10 +1,9 @@
-// Scores one YouTube video per request. Holds the OpenRouter key, a shared result cache and the spending limits.
+// Scores one YouTube video per request. Holds the OpenRouter key and a shared result cache.
 import {DurableObject} from "cloudflare:workers";
 import SPEC from "./question.json";
 import PRIVACY from "./privacy.html";
 
 const OPENROUTER = "https://openrouter.ai/api/v1/decisions";
-const RESERVE = 0.01; // held per request until the real cost is known; benchmark maximum was $0.0041
 const CACHE_DAYS = 30;
 const MAX_BODY = 600_000; // 100,000 characters of Bengali is about 300 kB
 
@@ -17,58 +16,27 @@ async function sha256(text) {
   return Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))).toString("hex");
 }
 
-// One instance serializes every budget decision, so parallel requests cannot overspend.
+// Keep the original class, namespace and singleton so existing scores survive upgrades.
+// Only OpenRouter enforces spending. Never read the caller's IP or consult the old counters.
 export class Ledger extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.sql.exec(`
       CREATE TABLE IF NOT EXISTS cache(key TEXT PRIMARY KEY, score REAL, ts INTEGER);
-      CREATE TABLE IF NOT EXISTS spend(day TEXT PRIMARY KEY, cost REAL, checks INTEGER, salt TEXT);
-      CREATE TABLE IF NOT EXISTS usage(who TEXT PRIMARY KEY, n INTEGER);`);
+      CREATE INDEX IF NOT EXISTS cache_time ON cache(ts);`);
   }
 
-  async reserve(key, ip) {
+  lookup(key) {
+    const cutoff = Date.now() - CACHE_DAYS * 864e5;
+    return this.sql.exec("SELECT score FROM cache WHERE key = ? AND ts > ?", key, cutoff).toArray()[0]?.score ?? null;
+  }
+
+  saveScore(key, result) {
     const now = Date.now();
-    const cached = this.sql.exec("SELECT score FROM cache WHERE key = ? AND ts > ?", key, now - CACHE_DAYS * 864e5).toArray()[0];
-    if (cached) return {score: cached.score};
-
-    const day = new Date(now).toISOString().slice(0, 10);
-    if (!this.sql.exec("SELECT 1 FROM spend WHERE day = ?", day).toArray().length) {
-      // New day: forget who used the service yesterday and drop stale results.
-      this.sql.exec("DELETE FROM usage");
-      this.sql.exec("UPDATE spend SET salt = NULL");
-      this.sql.exec("DELETE FROM cache WHERE ts <= ?", now - CACHE_DAYS * 864e5);
-      this.sql.exec("INSERT INTO spend VALUES (?, 0, 0, ?)", day, crypto.randomUUID());
-    }
-    const today = this.sql.exec("SELECT cost, salt FROM spend WHERE day = ?", day).one();
-    const total = this.sql.exec("SELECT SUM(cost) AS cost FROM spend").one().cost;
-    if (total + RESERVE > Number(this.env.TOTAL_BUDGET_USD)) return {status: "budget used up"};
-    if (today.cost + RESERVE > Number(this.env.DAILY_BUDGET_USD)) return {status: "daily budget used up"};
-
-    const who = await sha256(today.salt + ip);
-    const used = this.sql.exec("SELECT n FROM usage WHERE who = ?", who).toArray()[0]?.n ?? 0;
-    if (used >= Number(this.env.CHECKS_PER_USER_PER_DAY)) return {status: "daily limit reached"};
-    this.sql.exec("INSERT INTO usage VALUES (?, 1) ON CONFLICT(who) DO UPDATE SET n = n + 1", who);
-    this.sql.exec("UPDATE spend SET cost = cost + ?, checks = checks + 1 WHERE day = ?", RESERVE, day);
-    return {day};
+    this.sql.exec("DELETE FROM cache WHERE ts <= ?", now - CACHE_DAYS * 864e5);
+    this.sql.exec("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)", key, result, now);
   }
-
-  // cost is undefined when unknown (for example a timeout); the reservation is then kept as spent.
-  settle(day, key, cost, result) {
-    if (typeof cost === "number" && cost >= 0) {
-      this.sql.exec("UPDATE spend SET cost = cost + ? WHERE day = ?", cost - RESERVE, day);
-    }
-    if (result != null) this.sql.exec("INSERT OR REPLACE INTO cache VALUES (?, ?, ?)", key, result, Date.now());
-  }
-}
-
-// One IPv6 household is one /64, so keep the first four groups after expanding "::".
-function network(ip) {
-  if (!ip.includes(":")) return ip;
-  const [head, tail] = ip.split("::").map(part => part.split(":").filter(Boolean));
-  const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
-  return groups.slice(0, 4).join(":");
 }
 
 function parse(body) {
@@ -99,10 +67,11 @@ async function ask(video, jpeg, env) {
   });
   if (!response.ok) {
     console.error("OpenRouter HTTP", response.status);
-    return {cost: response.status < 500 ? 0 : undefined, result: null};
+    return {result: null, status: response.status === 402 ? "OpenRouter credit unavailable" :
+      response.status === 429 ? "OpenRouter rate limited" : "check failed"};
   }
   const json = await response.json();
-  return {cost: json.usage?.cost, result: score(json.answers)};
+  return {result: score(json.answers), status: "check failed"};
 }
 
 async function check(request, env) {
@@ -117,26 +86,23 @@ async function check(request, env) {
 
   // The transcript comes from the client, so it is part of the key: nobody can plant a result for other viewers.
   const key = await sha256(JSON.stringify([SPEC, video.id, video.title, video.lang, video.transcript]));
-  const ip = network(request.headers.get("CF-Connecting-IP") ?? "unknown");
   const ledger = env.LEDGER.get(env.LEDGER.idFromName("main"));
-  const slot = await ledger.reserve(key, ip);
-  if (slot.score != null) return Response.json({status: "scored", score: slot.score});
-  if (!slot.day) return Response.json({status: slot.status}, {status: 429});
+  const cached = await ledger.lookup(key);
+  if (cached != null) return Response.json({status: "scored", score: cached});
 
-  let cost = 0, result = null, status = "check failed";
+  let result = null, status = "check failed";
   try {
     const image = await fetch(`https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`, {signal: AbortSignal.timeout(5000)});
     const jpeg = Buffer.from(await image.arrayBuffer());
     if (!image.ok || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) {
       status = "no thumbnail";
     } else {
-      cost = undefined;
-      ({cost, result} = await ask(video, jpeg, env));
+      ({status, result} = await ask(video, jpeg, env));
     }
   } catch (error) {
     console.error(error.name);
   }
-  await ledger.settle(slot.day, key, cost, result);
+  if (result != null) await ledger.saveScore(key, result);
   return result == null ? Response.json({status}, {status: 502}) : Response.json({status: "scored", score: result});
 }
 

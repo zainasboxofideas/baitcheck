@@ -6,16 +6,16 @@
 <style>body{max-width:42rem;margin:3rem auto;padding:0 1.25rem;font:17px/1.6 system-ui;color:#24201d}h1{line-height:1.2}</style>
 <h1>BaitCheck privacy policy</h1>
 <p>Last updated 31 December 2026</p>
-<p>BaitCheck marks videos on your YouTube home page that may be clickbait. It does nothing until you turn it on, and you can turn it off at any time from its toolbar button.</p>
+<p>BaitCheck marks videos across desktop YouTube that may be clickbait. It does nothing until you turn it on, and you can turn it off at any time from its toolbar button.</p>
 <h2>What is sent</h2>
-<p>While BaitCheck is on, it sends the following to the BaitCheck server for videos that stay in view on your YouTube home page: the video ID, the title, the caption language and the caption text. Your browser gets the captions from YouTube without your YouTube sign-in.</p>
-<p>BaitCheck does not send your name, Google account, cookies, watch history, searches, or anything from other websites. It does not assign you an identifier.</p>
+<p>While BaitCheck is on, it sends the following to the BaitCheck server for videos that stay in view across desktop YouTube: the video ID, the title, the caption language and the caption text. Your browser gets the captions from YouTube without your YouTube sign-in.</p>
+<p>BaitCheck does not send your name, Google account, cookies, page URLs, search queries, or anything from other websites. Checks include Home, search results, channels, subscriptions, playlists, History, watch pages and recommendations. Video details can reveal what you search for or watch. It does not assign you an identifier.</p>
 <h2>How it is used</h2>
 <p>The server sends the title, thumbnail and captions to an AI model from Google through <a href="https://openrouter.ai/privacy">OpenRouter</a> to estimate whether the video is clickbait. They receive these from our server, without your IP address. This data is used only to provide that estimate. It is not sold, used for advertising, or shared with anyone else.</p>
 <h2>What is kept</h2>
 <ul>
 <li>Scores are kept for up to 30 days under a one-way hash of the video details, with no record of who asked.</li>
-<li>To enforce the daily limit, the server counts checks under a salted hash of your IP address. These counts and the salt are erased when the first new check of the next day arrives.</li>
+<li>BaitCheck does not count checks by IP address. OpenRouter enforces the spending limit on the service’s API key.</li>
 <li>Our hosting provider, Cloudflare, processes your IP address in order to deliver requests.</li>
 <li>Your on/off choice is stored in your browser and is removed when you uninstall BaitCheck.</li>
 </ul>

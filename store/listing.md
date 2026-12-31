@@ -4,7 +4,7 @@
 
 ## Description
 
-BaitCheck marks videos on your YouTube home page whose title or thumbnail may not match what the video delivers.
+BaitCheck marks videos across desktop YouTube whose title or thumbnail may not match what the video delivers.
 
 It compares the title and thumbnail with the video's captions. If they don't seem to match, a label appears next to the title: "Likely clickbait" for a strong sign, or "Might be clickbait" when it is uncertain. Hover over the label to see the score.
 
@@ -12,20 +12,19 @@ Good to know:
 • Warnings are AI estimates and can be wrong.
 • BaitCheck was tested on Bengali videos. It may be less accurate in other languages.
 • Videos without captions, Shorts and live streams are not checked.
-• There is a daily limit on new checks.
 
-BaitCheck is off until you agree to turn it on. It then sends the ID, title and captions of videos in view on your home page to the BaitCheck server, which uses a Google AI model through OpenRouter. It does not send your name, Google account, cookies, watch history or searches.
+BaitCheck is off until you agree to turn it on. It then sends the ID, title and captions of videos in view across desktop YouTube to the BaitCheck server, which uses a Google AI model through OpenRouter. It does not send your name, Google account, cookies, page URLs or search queries. Checks include Home, search results, channels, subscriptions, playlists, History, watch pages and recommendations. Video details can reveal what you search for or watch.
 
 BaitCheck is not affiliated with YouTube or Google.
 
 ## Privacy tab
 
-- **Single purpose:** Mark videos on the YouTube home page whose title or thumbnail may be clickbait.
+- **Single purpose:** Mark videos across desktop YouTube whose title or thumbnail may be clickbait.
 - **storage:** Remembers whether the user has turned BaitCheck on.
 - **Host permission (baitcheck.maryamzaina96.workers.dev):** Sends video details to the BaitCheck server and receives the score.
-- **Content script on www.youtube.com:** Reads video titles and links on the home page, gets captions and adds the warning label.
+- **Content script on www.youtube.com:** Reads video titles and links across desktop YouTube, gets captions and adds the warning label.
 - **Remote code:** No.
-- **Data collected:** tick **Web history** (videos shown on the home page) and **Website content** (titles and captions). The server also handles IP addresses for the daily limit; tick **Location** only if the form's definition there includes IP addresses.
+- **Data collected:** tick **Web history** (videos shown across desktop YouTube) and **Website content** (titles and captions). Cloudflare processes IP addresses for network delivery.
 - **Certifications:** not sold; not used for unrelated purposes; not used for creditworthiness.
 - **Privacy policy URL:** https://baitcheck.maryamzaina96.workers.dev/privacy
 

@@ -18,7 +18,7 @@ async function server(t, bindings = {}, reply = () => Response.json({answers, us
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true, script: outputFiles[0].text, compatibilityDate: "2026-12-01", compatibilityFlags: ["nodejs_compat"],
     durableObjects: {LEDGER: {className: "Ledger", useSQLite: true}},
-    bindings: {OPENROUTER_API_KEY: "secret", TOTAL_BUDGET_USD: "1", DAILY_BUDGET_USD: "1", CHECKS_PER_USER_PER_DAY: "50",
+    bindings: {OPENROUTER_API_KEY: "secret",
       ALLOWED_ORIGIN: "", ...bindings},
     async outboundService(request) {
       if (request.url.startsWith("https://i.ytimg.com/")) {
@@ -65,56 +65,23 @@ test("rejects bad input without spending", async t => {
   assert.equal(calls.length, 0);
 });
 
-test("limits each user but not others", async t => {
-  const {post} = await server(t, {CHECKS_PER_USER_PER_DAY: "1"});
-  const v6 = {"CF-Connecting-IP": "2001:db8:1:2:aaaa::1"};
-  assert.equal((await post()).code, 200);
-  assert.equal((await post({title: "B"})).status, "daily limit reached");
-  assert.equal((await post()).code, 200, "cached results stay available");
-  assert.equal((await post({title: "B"}, v6)).code, 200);
-  assert.equal((await post({title: "C"}, {"CF-Connecting-IP": "2001:db8:1:2:bbbb::1"})).status, "daily limit reached");
-});
-
-test("shortened IPv6 addresses in one /64 share a limit", async t => {
-  const {post} = await server(t, {CHECKS_PER_USER_PER_DAY: "1"});
-  assert.equal((await post({title: "A"}, {"CF-Connecting-IP": "2001:db8::1:2:3:4"})).code, 200);
-  assert.equal((await post({title: "B"}, {"CF-Connecting-IP": "2001:db8::9:8:7:6"})).code, 429);
-  assert.equal((await post({title: "C"}, {"CF-Connecting-IP": "2001:db8:0:1::1"})).code, 200, "a different /64");
-});
-
-test("the limits in wrangler.jsonc hold", async t => {
+test("old quotas cannot block a single user or a shared network", async t => {
   const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
-  const limits = {...config.vars, ALLOWED_ORIGIN: ""};
-  const perUser = Number(limits.CHECKS_PER_USER_PER_DAY);
-  const one = await server(t, limits);
-  for (let i = 0; i < perUser; i++) assert.equal((await one.post({title: "T" + i})).code, 200);
-  assert.equal((await one.post({title: "over"})).status, "daily limit reached");
-  assert.equal(one.calls.length, perUser);
-
-  const price = 0.05;
-  const many = await server(t, limits, () => Response.json({answers, usage: {cost: price}}));
-  let last;
-  for (let i = 0; i < 20; i++) last = await many.post({title: "T" + i}, {"CF-Connecting-IP": "10.0.0." + i});
-  assert.equal(last.status, "daily budget used up");
-  assert.ok(many.calls.length * price <= Number(limits.DAILY_BUDGET_USD) + price);
-});
-
-test("parallel requests cannot pass the budget", async t => {
-  for (const [name, status] of [["TOTAL_BUDGET_USD", "budget used up"], ["DAILY_BUDGET_USD", "daily budget used up"]]) {
-    const {post, calls} = await server(t, {[name]: "0.035"}, () => Response.json({answers, usage: {cost: 0.01}}));
-    const all = await Promise.all(Array.from({length: 12}, (_, i) => post({title: "T" + i})));
-    assert.equal(calls.length, 3);
-    assert.equal(all.filter(r => r.status === status).length, 9);
+  for (const name of ["TOTAL_BUDGET_USD", "DAILY_BUDGET_USD", "CHECKS_PER_USER_PER_DAY"]) {
+    assert.equal(config.vars[name], undefined);
   }
+  const {post, calls} = await server(t, {TOTAL_BUDGET_USD: "0", DAILY_BUDGET_USD: "0", CHECKS_PER_USER_PER_DAY: "0"});
+  for (let i = 0; i < 65; i++) assert.equal((await post({title: "T" + i})).code, 200);
+  assert.equal(calls.length, 65);
 });
 
-test("unused reservations are returned, unknown costs are not", async t => {
-  const cheap = await server(t, {TOTAL_BUDGET_USD: "0.025"});
-  for (let i = 0; i < 10; i++) assert.equal((await cheap.post({title: "T" + i})).code, 200);
-  const broken = await server(t, {TOTAL_BUDGET_USD: "0.025"}, () => new Response("", {status: 500}));
-  assert.equal((await broken.post()).status, "check failed");
-  assert.equal((await broken.post()).status, "check failed");
-  assert.equal((await broken.post()).status, "budget used up");
+test("provider refusals are reported and never cached", async t => {
+  for (const [code, status] of [[402, "OpenRouter credit unavailable"], [429, "OpenRouter rate limited"], [500, "check failed"]]) {
+    const {post, calls} = await server(t, {}, () => new Response("", {status: code}));
+    assert.equal((await post()).status, status);
+    assert.equal((await post()).status, status);
+    assert.equal(calls.length, 2);
+  }
 });
 
 test("missing or invalid answers never become a score", async t => {

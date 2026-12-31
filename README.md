@@ -27,7 +27,7 @@
 
 Most clickbait detectors judge the headline. BaitCheck checks the promise against the content: it compares the title and thumbnail with what is actually said in the video. A dramatic title is fine if the video delivers.
 
-- **Warnings where you browse.** A small label appears next to the title on your YouTube home page.
+- **Warnings where you browse.** A small label appears next to the title across desktop YouTube.
 - **Checks the thumbnail too.** An honest title with a misleading image can still be flagged.
 - **Off until you agree.** Nothing is sent until you turn it on, and one click turns it off.
 - **No account or API key.** Install it and turn it on.
@@ -50,8 +50,8 @@ Copies installed this way do not update themselves.
 
 ```mermaid
 flowchart LR
-    A["Video stays in view<br>on YouTube Home"] --> B["Your browser<br>gets the captions"]
-    B --> C["BaitCheck server<br>checks cache and limits"]
+    A["Video stays in view<br>on desktop YouTube"] --> B["Your browser<br>gets the captions"]
+    B --> C["BaitCheck server<br>checks the cache"]
     C --> D["AI model scores it<br>from 0 to 100"]
     D --> E["Over 75:<br>Likely clickbait"]
     D --> F["Over 50, up to 75:<br>Might be clickbait"]
@@ -59,7 +59,9 @@ flowchart LR
 
 The model gets the title, thumbnail and captions and answers [one question](server/src/question.json): is this video clickbait? The question defines clickbait as a gap between what is promised and what is delivered, so sensational style alone doesn't count.
 
-Shorts, live streams and videos without captions are not checked. New checks have a daily limit.
+Checks include Home, search results, channels, subscriptions, playlists, History, watch pages and recommendations. Video details can reveal what you search for or watch. Existing users keep Home-only checks until they agree to broaden coverage in the setup page.
+
+Shorts, live streams and videos without captions are not checked. New checks depend on available OpenRouter credit.
 
 ## Accuracy
 
@@ -81,9 +83,9 @@ Results are from [BanglaTubeBait](https://huggingface.co/datasets/bruteforcebun/
 |---|---|
 | Video ID and title | Name or Google account |
 | Captions and their language | Cookies |
-| | Watch history or searches |
+| | Page URLs or search queries |
 
-The server passes the title, thumbnail and captions to a Google AI model through OpenRouter. It sees your IP address, as any server does, and uses a salted hash of it to apply the daily limit. Scores are cached for up to 30 days with no record of who asked. Read the full [privacy policy](https://baitcheck.maryamzaina96.workers.dev/privacy).
+The server passes the title, thumbnail and captions to a Google AI model through OpenRouter. Cloudflare processes IP addresses for delivery. BaitCheck does not track usage by IP. Scores are cached for up to 30 days with no record of who asked. Read the full [privacy policy](https://baitcheck.maryamzaina96.workers.dev/privacy).
 
 ## Development
 
@@ -102,7 +104,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 | Path | Contents |
 |---|---|
 | [`extension/`](extension) | The Chrome extension, in plain JavaScript |
-| [`server/`](server) | Cloudflare Worker: scoring, cache and spending limits |
+| [`server/`](server) | Cloudflare Worker: scoring and cache |
 | [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) | Production setup, spending limits and builds |
 | [`docs/MODEL.md`](docs/MODEL.md) | Model, language coverage and English training |
 | [`store/`](store) | Chrome Web Store listing |
@@ -111,8 +113,8 @@ Then open `chrome://extensions`, turn on **Developer mode**, choose **Load unpac
 ### Tests
 
 ```sh
-node test_home.cjs                 # extension on a simulated home page
-(cd server && npm test)            # scoring, limits and budget
+node test_home.cjs                 # extension on simulated YouTube pages
+(cd server && npm test)            # scoring, caching and provider errors
 python -m pip install -r requirements-training.txt
 python -m unittest -v              # training tools
 ```

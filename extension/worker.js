@@ -1,14 +1,15 @@
 importScripts("config.js");
 
 chrome.runtime.onInstalled.addListener(({reason}) => {
-  if (reason === "install") chrome.tabs.create({url: "welcome.html"});
+  if (reason === "install" || reason === "update") chrome.tabs.create({url: "welcome.html"});
 });
 
 chrome.runtime.onMessage.addListener((video, sender, reply) => {
   if (!sender.tab || !/^https:\/\/www\.youtube\.com\//.test(sender.url)) return;
   (async () => {
-    const {enabled} = await chrome.storage.local.get("enabled");
-    if (!enabled) return {status: "off"};
+    const {enabled, everywhere} = await chrome.storage.local.get(["enabled", "everywhere"]);
+    const path = new URL(sender.url).pathname;
+    if (!enabled || (!everywhere && path !== "/") || /(^|\/)shorts(\/|$)/i.test(path)) return {status: "off"};
     const response = await fetch(SERVER + "/check", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
