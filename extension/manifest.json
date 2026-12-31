@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BaitCheck for YouTube",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Marks videos across desktop YouTube whose title or thumbnail may not match what the video delivers.",
   "minimum_chrome_version": "116",
   "permissions": ["storage"],
